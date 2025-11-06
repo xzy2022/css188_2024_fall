@@ -54,28 +54,87 @@ class ReflexAgent(Agent):
 
     def evaluationFunction(self, currentGameState: GameState, action):
         """
-        Design a better evaluation function here.
+        设计一个更好的评估函数。
 
-        The evaluation function takes in the current and proposed successor
-        GameStates (pacman.py) and returns a number, where higher numbers are better.
-
-        The code below extracts some useful information from the state, like the
-        remaining food (newFood) and Pacman position after moving (newPos).
-        newScaredTimes holds the number of moves that each ghost will remain
-        scared because of Pacman having eaten a power pellet.
-
-        Print out these variables to see what you're getting, then combine them
-        to create a masterful evaluation function.
+        该评估函数接收当前和提议的后续GameState，并返回一个数字，其中数字越大越好。
         """
-        # Useful information you can extract from a GameState (pacman.py)
+        # 从GameState中提取有用信息
         successorGameState = currentGameState.generatePacmanSuccessor(action)
         newPos = successorGameState.getPacmanPosition()
         newFood = successorGameState.getFood()
         newGhostStates = successorGameState.getGhostStates()
         newScaredTimes = [ghostState.scaredTimer for ghostState in newGhostStates]
+        currentPos = currentGameState.getPacmanPosition()
 
-        "*** YOUR CODE HERE ***"
-        return successorGameState.getScore()
+        # 初始化评估分数为基础分数
+        score = successorGameState.getScore()
+
+        # 获取食物信息
+        foodList = newFood.asList()
+        currentFoodList = currentGameState.getFood().asList()
+
+        # 计算到最近食物的距离 - 距离越近越好，所以用负值
+        if foodList:
+            minFoodDistance = min([manhattanDistance(newPos, food) for food in foodList])
+            # 距离食物越近，奖励越大 (用负距离)
+            score += 10.0 / (minFoodDistance + 1)
+        else:
+            # 如果没有食物了，给予大奖励（赢得游戏）
+            score += 1000
+
+        # 计算吃掉食物的奖励
+        score += 10 * (len(currentFoodList) - len(foodList))
+
+        # 计算鬼魂的影响
+        ghostPenalty = 0
+        ghostReward = 0
+
+        for i, ghostState in enumerate(newGhostStates):
+            ghostPos = ghostState.getPosition()
+            ghostDistance = manhattanDistance(newPos, ghostPos)
+
+            # 如果鬼魂害怕，我们可以追逐它（奖励）
+            if newScaredTimes[i] > 0:
+                # 鬼魂害怕时，距离越近奖励越大
+                ghostReward += 200.0 / (ghostDistance + 1)
+                # 如果能在这个位置吃到鬼魂，给予额外奖励
+                if ghostDistance == 0:
+                    ghostReward += 500
+            else:
+                # 如果鬼魂不害怕，距离太近会有惩罚
+                if ghostDistance <= 1:
+                    # 距离鬼魂太近（1格内），给予巨大惩罚
+                    ghostPenalty += 1000
+                elif ghostDistance <= 3:
+                    # 距离鬼魂较近（2-3格），给予一定惩罚
+                    ghostPenalty += 100.0 / (ghostDistance + 1)
+
+        score += ghostReward - ghostPenalty
+
+        # 计算到能量豆的距离和奖励
+        capsules = successorGameState.getCapsules()
+        currentCapsules = currentGameState.getCapsules()
+
+        # 如果吃到能量豆，给予奖励
+        score += 50 * (len(currentCapsules) - len(capsules))
+
+        # 计算到最近能量豆的距离
+        if capsules:
+            minCapsuleDistance = min([manhattanDistance(newPos, capsule) for capsule in capsules])
+            # 距离能量豆越近奖励越大
+            score += 5.0 / (minCapsuleDistance + 1)
+
+        # 避免停止不动（除非有必要）
+        if action == Directions.STOP:
+            score -= 5
+
+        # 考虑剩余食物数量 - 食物越少越好
+        score -= 1 * len(foodList)
+
+        # 考虑剩余能量豆数量 - 能量豆越少越好
+        score -= 2 * len(capsules)
+
+        return score
 
 def scoreEvaluationFunction(currentGameState: GameState):
     """
