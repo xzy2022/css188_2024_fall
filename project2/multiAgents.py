@@ -404,8 +404,49 @@ def betterEvaluationFunction(currentGameState: GameState):
 
     DESCRIPTION: <write something here so we know what you did>
     """
-    "*** YOUR CODE HERE ***"
-    util.raiseNotDefined()
+    # ????????????????????????
+    if currentGameState.isWin():
+        return float("inf")
+    if currentGameState.isLose():
+        return float("-inf")
+
+    score = currentGameState.getScore()
+    pacmanPos = currentGameState.getPacmanPosition()
+    foodList = currentGameState.getFood().asList()
+    capsules = currentGameState.getCapsules()
+    ghostStates = currentGameState.getGhostStates()
+
+    # ?????????????????? Pacman ????
+    if foodList:
+        nearestFood = min(manhattanDistance(pacmanPos, food) for food in foodList)
+        score += 15.0 / (nearestFood + 1)
+
+    # ????????????????????????
+    score -= 6.0 * len(foodList)
+    score -= 20.0 * len(capsules)
+
+    # ?????????????????????
+    if capsules:
+        nearestCapsule = min(manhattanDistance(pacmanPos, cap) for cap in capsules)
+        score += 12.0 / (nearestCapsule + 1)
+
+    # ??????????????????????????
+    for ghostState in ghostStates:
+        ghostPos = ghostState.getPosition()
+        distance = manhattanDistance(pacmanPos, ghostPos)
+        scaredTimer = ghostState.scaredTimer
+
+        if scaredTimer > 0:
+            score += 25.0 / (distance + 1)
+            if distance == 0:
+                score += 200
+        else:
+            if distance <= 1:
+                score -= 250
+            else:
+                score -= 10.0 / distance
+
+    return score
 
 # Abbreviation
 better = betterEvaluationFunction
