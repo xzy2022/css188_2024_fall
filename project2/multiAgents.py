@@ -343,8 +343,59 @@ class ExpectimaxAgent(MultiAgentSearchAgent):
         All ghosts should be modeled as choosing uniformly at random from their
         legal moves.
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        numAgents = gameState.getNumAgents()
+        legalActions = gameState.getLegalActions(0)
+
+        if not legalActions:
+            return Directions.STOP
+
+        bestAction, bestValue = None, float("-inf")
+        for action in legalActions:
+            successor = gameState.generateSuccessor(0, action)
+            value = self._expectimax(successor, 1, 0, numAgents)
+            if value > bestValue:
+                bestValue, bestAction = value, action
+
+        return bestAction
+
+    def _expectimax(
+        self,
+        gameState: GameState,
+        agentIndex: int,
+        pacmanDepth: int,
+        numAgents: int,
+    ):
+        """
+        Expectimax递归：
+        - Pacman层取最大值；
+        - Ghost层取期望值（均匀随机），此处用中文注释说明概率模型。
+        """
+        if gameState.isWin() or gameState.isLose() or pacmanDepth == self.depth:
+            return self.evaluationFunction(gameState)
+
+        legalActions = gameState.getLegalActions(agentIndex)
+        if not legalActions:
+            return self.evaluationFunction(gameState)
+
+        nextAgent = (agentIndex + 1) % numAgents
+        nextDepth = pacmanDepth + 1 if nextAgent == 0 else pacmanDepth
+
+        if agentIndex == 0:
+            value = float("-inf")
+            for action in legalActions:
+                successor = gameState.generateSuccessor(agentIndex, action)
+                value = max(value, self._expectimax(successor, nextAgent, nextDepth, numAgents))
+            return value
+
+        # Ghost层：均匀随机 -> 取所有后继的平均值
+        probability = 1.0 / len(legalActions)
+        expected_value = 0.0
+        for action in legalActions:
+            successor = gameState.generateSuccessor(agentIndex, action)
+            expected_value += probability * self._expectimax(
+                successor, nextAgent, nextDepth, numAgents
+            )
+        return expected_value
 
 def betterEvaluationFunction(currentGameState: GameState):
     """
