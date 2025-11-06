@@ -173,29 +173,84 @@ class MinimaxAgent(MultiAgentSearchAgent):
 
     def getAction(self, gameState: GameState):
         """
-        Returns the minimax action from the current gameState using self.depth
-        and self.evaluationFunction.
+        从当前gameState使用self.depth和self.evaluationFunction返回minimax动作。
 
-        Here are some method calls that might be useful when implementing minimax.
-
-        gameState.getLegalActions(agentIndex):
-        Returns a list of legal actions for an agent
-        agentIndex=0 means Pacman, ghosts are >= 1
-
-        gameState.generateSuccessor(agentIndex, action):
-        Returns the successor game state after an agent takes an action
-
-        gameState.getNumAgents():
-        Returns the total number of agents in the game
-
-        gameState.isWin():
-        Returns whether or not the game state is a winning state
-
-        gameState.isLose():
-        Returns whether or not the game state is a losing state
+        实现递归的Minimax算法：
+        1. Pacman是max层（agentIndex=0）
+        2. 每个ghost是min层（agentIndex>=1）
+        3. 递归深度self.depth表示完整的Pacman+所有ghosts动作序列
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        # 获取Pacman的所有合法动作
+        legalActions = gameState.getLegalActions(0)
+
+        # 如果只有一个动作（比如停止），直接返回
+        if len(legalActions) == 1:
+            return legalActions[0]
+
+        # 对每个动作递归计算minimax值，选择最大值对应的动作
+        bestAction = None
+        bestValue = float('-inf')
+
+        for action in legalActions:
+            # 生成Pacman执行此动作后的状态
+            successorState = gameState.generateSuccessor(0, action)
+            # 从第1个ghost（agentIndex=1）开始递归，深度为1
+            value = self.minimax(successorState, 1, 1)
+
+            # 选择最大值
+            if value > bestValue:
+                bestValue = value
+                bestAction = action
+
+        return bestAction
+
+    def minimax(self, gameState: GameState, agentIndex: int, currentDepth: int):
+        """
+        递归minimax函数
+
+        参数：
+        gameState: 当前游戏状态
+        agentIndex: 当前要执行的智能体索引（0=Pacman, 1+=ghosts）
+        currentDepth: 当前递归深度
+
+        返回：当前状态的minimax值
+        """
+        # 终止条件检查
+        if gameState.isWin() or gameState.isLose() or currentDepth > self.depth:
+            return self.evaluationFunction(gameState)
+
+        # 获取当前智能体的所有合法动作
+        legalActions = gameState.getLegalActions(agentIndex)
+
+        # 如果没有合法动作，返回评估函数值
+        if not legalActions:
+            return self.evaluationFunction(gameState)
+
+        # 计算下一个智能体的索引
+        numAgents = gameState.getNumAgents()
+        nextAgentIndex = (agentIndex + 1) % numAgents
+
+        # 判断下一层的深度
+        nextDepth = currentDepth
+        # 如果完成了一个完整轮次（Pacman + 所有ghosts），深度加1
+        if nextAgentIndex == 0:
+            nextDepth += 1
+
+        # 根据智能体类型进行max或min计算
+        if agentIndex == 0:  # Pacman是max层
+            maxValue = float('-inf')
+            for action in legalActions:
+                successorState = gameState.generateSuccessor(agentIndex, action)
+                value = self.minimax(successorState, nextAgentIndex, nextDepth)
+                maxValue = max(maxValue, value)
+            return maxValue
+        else:  # Ghost是min层
+            minValue = float('inf')
+            for action in legalActions:
+                successorState = gameState.generateSuccessor(agentIndex, action)
+                value = self.minimax(successorState, nextAgentIndex, nextDepth)
+                minValue = min(minValue, value)
+            return minValue
 
 class AlphaBetaAgent(MultiAgentSearchAgent):
     """
