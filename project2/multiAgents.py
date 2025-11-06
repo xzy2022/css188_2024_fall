@@ -261,7 +261,7 @@ class AlphaBetaAgent(MultiAgentSearchAgent):
         """
         Returns the minimax action using self.depth and self.evaluationFunction
         """
-        util.raiseNotDefined()
+        # util.raiseNotDefined()
         
         numAgents = gameState.getNumAgents()
         legalActions = gameState.getLegalActions(0)
