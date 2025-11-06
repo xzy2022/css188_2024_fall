@@ -261,8 +261,73 @@ class AlphaBetaAgent(MultiAgentSearchAgent):
         """
         Returns the minimax action using self.depth and self.evaluationFunction
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        numAgents = gameState.getNumAgents()
+        legalActions = gameState.getLegalActions(0)
+
+        if not legalActions:
+            return Directions.STOP
+
+        # 中文注释：根节点是Pacman的极大层，维护alpha/beta并按顺序展开后继，不允许重排
+        alpha, beta = float("-inf"), float("inf")
+        bestAction, bestValue = None, float("-inf")
+
+        for action in legalActions:
+            successor = gameState.generateSuccessor(0, action)
+            value = self._alphabeta(successor, 1, 0, numAgents, alpha, beta)
+            if value > bestValue:
+                bestValue, bestAction = value, action
+            alpha = max(alpha, bestValue)
+
+        return bestAction
+
+    def _alphabeta(
+        self,
+        gameState: GameState,
+        agentIndex: int,
+        pacmanDepth: int,
+        numAgents: int,
+        alpha: float,
+        beta: float,
+    ):
+        """
+        Alpha-Beta递归：
+        - 与Minimax相同的层次结构，pacmanDepth统计Pacman已行动的回合数
+        - alpha记录当前已知的最大下界，beta记录最小上界
+        """
+        if gameState.isWin() or gameState.isLose() or pacmanDepth == self.depth:
+            return self.evaluationFunction(gameState)
+
+        legalActions = gameState.getLegalActions(agentIndex)
+        if not legalActions:
+            return self.evaluationFunction(gameState)
+
+        nextAgent = (agentIndex + 1) % numAgents
+        nextDepth = pacmanDepth + 1 if nextAgent == 0 else pacmanDepth
+
+        if agentIndex == 0:
+            value = float("-inf")
+            for action in legalActions:
+                successor = gameState.generateSuccessor(agentIndex, action)
+                value = max(
+                    value,
+                    self._alphabeta(successor, nextAgent, nextDepth, numAgents, alpha, beta),
+                )
+                if value > beta:  # 中文注释：严格大于beta才剪枝，避免在相等时提前剪掉
+                    return value
+                alpha = max(alpha, value)
+            return value
+
+        value = float("inf")
+        for action in legalActions:
+            successor = gameState.generateSuccessor(agentIndex, action)
+            value = min(
+                value,
+                self._alphabeta(successor, nextAgent, nextDepth, numAgents, alpha, beta),
+            )
+            if value < alpha:  # 中文注释：严格小于alpha才剪枝
+                return value
+            beta = min(beta, value)
+        return value
 
 class ExpectimaxAgent(MultiAgentSearchAgent):
     """
